@@ -72,6 +72,7 @@
       if (!r.comp) setStatus('', 'Aucune compo active');
       else setStatus('ok', r.comp.name + ' · ' + r.comp.w + '×' + r.comp.h + (S.rig ? ' · rig actif' : ''));
       $('#applyLabel').textContent = S.rig ? 'Mettre à jour le rig' : (S.settings.target === 'layer' && r.sel ? 'Appliquer sur ' + r.selName : 'Appliquer à la compo');
+      $('#btnToggle').classList.toggle('off', S.rig && r.enabled === false);
       if (S.rig && (readBack || !prevRig || prevComp !== (r.comp && r.comp.name))) pullFromAE();
     });
   }
@@ -201,23 +202,38 @@
   /* --- contrôle segmenté --- */
   function Seg(options, value, onChange) {
     var el = h('div', 'seg stg'), blob = h('i', 'seg-blob'); el.appendChild(blob);
+    var btns = [];
     function place() { var on = $('button.on', el); if (!on) return; blob.style.left = on.offsetLeft + 'px'; blob.style.width = on.offsetWidth + 'px'; }
     options.forEach(function (o) {
       var b = h('button', o.id === value ? 'on' : ''); b.textContent = o.label;
-      b.onclick = function () { $$('button', el).forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); place(); onChange(o.id); };
-      el.appendChild(b);
+      b.setAttribute('aria-pressed', o.id === value ? 'true' : 'false');
+      b.onclick = function () {
+        if (b.classList.contains('on')) return;
+        btns.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+        b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); place(); onChange(o.id);
+      };
+      btns.push(b); el.appendChild(b);
     });
-    el._place = place; requestAnimationFrame(place); return el;
+    el._place = place;
+    el._set = function (v) {
+      btns.forEach(function (b, i) { var on = options[i].id === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      place();
+    };
+    requestAnimationFrame(place); return el;
   }
 
   function Switch(on, onChange) {
     var b = h('button', 'switch' + (on ? ' on' : ''));
-    b.onclick = function () { b.classList.toggle('on'); onChange(b.classList.contains('on')); };
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.onclick = function () { var v = !b.classList.contains('on'); b.classList.toggle('on', v); b.setAttribute('aria-checked', v ? 'true' : 'false'); onChange(v); };
+    b._set = function (v) { var on = !!v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); };
     return b;
   }
   function row(title, sub, ctrl) {
     var r = h('div', 'row'), t = h('div'); t.innerHTML = '<b></b><small></small>';
-    $('b', t).textContent = title; $('small', t).textContent = sub; r.appendChild(t); r.appendChild(ctrl); return r;
+    $('b', t).textContent = title; $('small', t).textContent = sub; r.appendChild(t); r.appendChild(ctrl);
+    if (ctrl.classList.contains('switch') && !ctrl.getAttribute('aria-label')) ctrl.setAttribute('aria-label', title);
+    return r;
   }
   function group(title, cls) {
     var g = h('section', 'group glass stg ' + (cls || '')); g.setAttribute('data-glass', '');
@@ -248,12 +264,12 @@
       var gt = group('Teinte du phosphore');
       var tints = h('div', 'tints');
       A.TINTS.forEach(function (t) {
-        var b = h('button', 'tint'); b.style.setProperty('--c', t.c); b.dataset.c = t.c; b.setAttribute('data-tip', t.n);
+        var b = h('button', 'tint'); b.style.setProperty('--c', t.c); b.dataset.c = t.c; b.setAttribute('data-tip', t.n); b.setAttribute('aria-label', t.n);
         b.onclick = function () { setTint(t.c); };
         tints.appendChild(b);
       });
-      var cu = h('button', 'tint custom'); cu.setAttribute('data-tip', 'Couleur libre');
-      var ci = h('input'); ci.type = 'color'; ci.oninput = function () { setTint(ci.value); }; cu.appendChild(ci); tints.appendChild(cu);
+      var cu = h('button', 'tint custom'); cu.setAttribute('data-tip', 'Couleur libre'); cu.setAttribute('aria-label', 'Couleur libre');
+      var ci = h('input'); ci.type = 'color'; ci.setAttribute('aria-label', 'Choisir une couleur'); ci.oninput = function () { setTint(ci.value); }; cu.appendChild(ci); tints.appendChild(cu);
       gt.appendChild(tints); groups['Phosphore'] = gt;
     }
     if (id === 'lens') buildLensTop(v);
@@ -336,7 +352,12 @@
   }
 
   function setTint(c) { S.p.tint = c; if (S.p.tintAmount < 5) { S.p.tintAmount = 100; sliders.tintAmount.paint(); } syncTints(); changed('tint'); }
-  function syncTints() { $$('.tint[data-c]').forEach(function (b) { b.classList.toggle('on', b.dataset.c.toLowerCase() === String(S.p.tint).toLowerCase()); }); }
+  function syncTints() {
+    var cur = String(S.p.tint).toLowerCase(), match = false;
+    $$('.tint[data-c]').forEach(function (b) { var on = b.dataset.c.toLowerCase() === cur; b.classList.toggle('on', on); if (on) match = true; });
+    var cu = $('.tint.custom');
+    if (cu) { cu.classList.toggle('on', !match); var ci = $('input', cu); if (ci && String(ci.value).toLowerCase() !== cur) ci.value = S.p.tint; }
+  }
   function syncMasks() { $$('.mask-btn').forEach(function (b) { b.classList.toggle('on', b.dataset.m === S.p.maskType); }); }
 
   /* --- presets --- */
@@ -351,7 +372,7 @@
   function buildPresets() {
     var v = h('div', 'view');
     var s = h('label', 'search glass stg'); s.setAttribute('data-glass', '');
-    s.innerHTML = icon('i-sparkle') + '<input placeholder="Rechercher un écran…">';
+    s.innerHTML = icon('i-sparkle') + '<input placeholder="Rechercher un écran…" aria-label="Rechercher un écran">';
     v.appendChild(s);
     var grid = h('div', 'preset-grid'); v.appendChild(grid);
     function render() {
@@ -360,7 +381,7 @@
       A.PRESETS.concat(S.user).forEach(function (pr) {
         if (q && (pr.name + ' ' + pr.tag).toLowerCase().indexOf(q) < 0) return;
  var b = h('button', 'preset glass stg' + (S.preset === pr.id ? ' on' : ''));
-        b.setAttribute('data-glass', ''); b.dataset.id = pr.id; b.style.setProperty('--i', i++);
+        b.setAttribute('data-glass', ''); b.dataset.id = pr.id; b.style.setProperty('--i', Math.min(i++, 8));
         b.style.setProperty('--c', pr.c || 'var(--accent)');
         b.innerHTML = '<span class="badge">' + icon('i-check') + '</span><div class="thumbimg"><img alt=""></div><b></b><small><i></i><span></span></small>';
         if (pr.user) { var del = h('span', 'del', icon('i-trash')); del.setAttribute('data-tip', 'Supprimer'); b.appendChild(del);
@@ -378,7 +399,7 @@
         grid.appendChild(b);
       });
       var add = h('button', 'preset add stg', icon('i-plus') + '<span>Enregistrer le réglage</span>');
-      add.style.setProperty('--i', i);
+      add.style.setProperty('--i', Math.min(i, 8));
       add.onclick = function () {
         if ($('input', add)) return;
         /* saisie en ligne (prompt() n'est pas fiable dans CEP) */
@@ -400,47 +421,68 @@
     v._render = render; render();
     return v;
   }
+  function pushAll() {
+    if (!CONNECTED || !S.rig || !S.settings.live) return;
+    call('update', [payload(S.p), writeMasks(S.p)]);
+  }
   function applyPreset(pr) {
     var geomChanged = A.GEOM_KEYS.some(function (k) { return pr.p[k] !== S.p[k]; });
+    var gv = S.p.__glass, sv = S.p.__stage;
     S.p = Object.assign(copy(A.DEFAULTS), copy(pr.p)); S.hover = null;
+    if (gv != null) S.p.__glass = gv; if (sv != null) S.p.__stage = sv;
     if (geomChanged) swapFlash();
     syncUI(); S.preset = pr.id; markPreset(); persist();
-    if (CONNECTED && S.rig && S.settings.live) call('update', [payload(S.p), writeMasks(S.p)]);
+    pushAll();
   }
   function markPreset() { $$('.preset[data-id]').forEach(function (b) { b.classList.toggle('on', b.dataset.id === S.preset); }); }
 
   /* --- réglages --- */
+  var settingsSync = [];
   function buildSettings() {
     var v = h('div', 'view');
     var gt = group('Thème'), th = h('div', 'themes');
     A.THEMES.forEach(function (t) {
-      var b = h('button', 'theme' + (S.theme === t.id ? ' on' : '')); b.style.setProperty('--sw', t.sw);
+      var b = h('button', 'theme' + (S.theme === t.id ? ' on' : '')); b.style.setProperty('--sw', t.sw); b.dataset.theme = t.id;
       b.innerHTML = '<i></i><span></span>'; $('span', b).textContent = t.n;
       b.onclick = function () { S.theme = t.id; save('theme', t.id); document.documentElement.setAttribute('data-theme', t.id); $$('.theme', th).forEach(function (x) { x.classList.toggle('on', x === b); }); };
       th.appendChild(b);
     });
     gt.appendChild(th); v.appendChild(gt);
 
+    var refrSwitch = Switch(S.settings.refraction, function (on) { setSetting('refraction', on); });
+    var fpsSwitch, calmSwitch, liveSwitch, qualitySeg, targetSeg;
     var gg = group('Verre liquide');
-    gg.appendChild(row('Réfraction', 'Distorsion liquide du fond (GPU)', Switch(S.settings.refraction, function (on) { setSetting('refraction', on); })));
+    gg.appendChild(row('Réfraction', 'Distorsion liquide du fond (GPU)', refrSwitch));
     var gs = Slider({ k: '__glass', l: 'Intensité du verre', min: 0, max: 100, d: 65, u: '%' });
     gg.appendChild(gs); v.appendChild(gg);
 
     var gp = group('Aperçu & performances');
     gp.appendChild(row('Aperçu fixe', 'Activé : l\'aperçu reste en place. Désactivé : il défile avec le contenu', pinSwitch = Switch(S.settings.pinned, function (on) { setPinned(on); })));
     gp.appendChild(Slider({ k: '__stage', l: 'Taille de l\'aperçu', min: 10, max: 60, d: 28, u: '%' }));
-    gp.appendChild(row('Qualité de l\'aperçu', 'Pleine résolution ou rapide', Seg([{ id: 'full', label: 'Pleine' }, { id: 'half', label: 'Rapide' }], S.settings.quality, function (q) { setSetting('quality', q); })));
-    gp.appendChild(row('Compteur FPS', 'Affiché sur le moniteur', Switch(S.settings.fps, function (on) { setSetting('fps', on); })));
-    gp.appendChild(row('Animations réduites', 'Transitions minimales', Switch(S.settings.reduceMotion, function (on) { setSetting('reduceMotion', on); })));
+    qualitySeg = Seg([{ id: 'full', label: 'Pleine' }, { id: 'half', label: 'Rapide' }], S.settings.quality, function (q) { setSetting('quality', q); });
+    gp.appendChild(row('Qualité de l\'aperçu', 'Pleine résolution ou rapide', qualitySeg));
+    fpsSwitch = Switch(S.settings.fps, function (on) { setSetting('fps', on); });
+    gp.appendChild(row('Compteur FPS', 'Affiché sur le moniteur', fpsSwitch));
+    calmSwitch = Switch(S.settings.reduceMotion, function (on) { setSetting('reduceMotion', on); });
+    gp.appendChild(row('Animations réduites', 'Transitions minimales', calmSwitch));
     v.appendChild(gp);
 
     var ga = group('After Effects');
-    ga.appendChild(row('Synchro en direct', 'Les curseurs pilotent le rig en temps réel', Switch(S.settings.live, function (on) { setSetting('live', on); })));
-    ga.appendChild(row('Cible', 'Compo entière ou au-dessus du calque', Seg([{ id: 'comp', label: 'Compo' }, { id: 'layer', label: 'Calque' }], S.settings.target, function (t) { setSetting('target', t); refreshInfo(); })));
+    liveSwitch = Switch(S.settings.live, function (on) { setSetting('live', on); });
+    ga.appendChild(row('Synchro en direct', 'Les curseurs pilotent le rig en temps réel', liveSwitch));
+    targetSeg = Seg([{ id: 'comp', label: 'Compo' }, { id: 'layer', label: 'Calque' }], S.settings.target, function (t) { setSetting('target', t); refreshInfo(); });
+    ga.appendChild(row('Cible', 'Compo entière ou au-dessus du calque', targetSeg));
     v.appendChild(ga);
 
     var ab = h('div', 'about stg'); ab.innerHTML = '<b>AppleCRT ' + A.VERSION + '</b><br>Rig 100 % natif After Effects · aperçu WebGL 60 fps<br>Raccourcis : 1–7 sections · P aperçu fixe · Espace lecture · ⌘/Ctrl + Entrée appliquer<br>Maj + glisser = réglage fin · Alt + molette = pas à pas';
     v.appendChild(ab);
+    settingsSync.push(function () {
+      refrSwitch._set(S.settings.refraction); fpsSwitch._set(S.settings.fps);
+      calmSwitch._set(S.settings.reduceMotion); liveSwitch._set(S.settings.live);
+      pinSwitch._set(S.settings.pinned !== false);
+      qualitySeg._set(S.settings.quality); targetSeg._set(S.settings.target);
+      $$('.theme', th).forEach(function (x) { x.classList.toggle('on', x.dataset.theme === S.theme); });
+    });
     return v;
   }
   /* le curseur d'intensité du verre n'est pas un paramètre CRT */
@@ -464,7 +506,7 @@
   A.VIEWS.forEach(function (vw) {
     var el = vw.id === 'presets' ? buildPresets() : vw.id === 'settings' ? buildSettings() : buildParamView(vw.id);
     el.dataset.view = vw.id; views[vw.id] = el; stack.appendChild(el);
-    $$('.stg', el).forEach(function (s, i) { if (!s.style.getPropertyValue('--i')) s.style.setProperty('--i', i); });
+    $$('.stg', el).forEach(function (s, i) { if (!s.style.getPropertyValue('--i')) s.style.setProperty('--i', Math.min(i, 7)); });
   });
   /* le curseur d'intensité du verre lit/écrit S.settings.glass */
   (function () {
@@ -549,9 +591,11 @@
     media = el; mediaKind = kind; $('#srcChip').textContent = label; $('#srcChip').classList.toggle('live', kind === 'video');
     swapFlash();
   }
+  var curURL = null;
   function loadFile(f) {
     if (!f) return;
-    var url = URL.createObjectURL(f);
+    if (curURL) { try { URL.revokeObjectURL(curURL); } catch (e) {} }
+    var url = curURL = URL.createObjectURL(f);
     if (/^video/.test(f.type)) {
       var vd = document.createElement('video'); vd.src = url; vd.loop = true; vd.muted = true; vd.playsInline = true;
       vd.oncanplay = function () { vd.oncanplay = null; vd.play(); setSource(vd, 'video', 'VIDÉO'); };
@@ -564,7 +608,10 @@
   ['dragenter', 'dragover'].forEach(function (ev) { monitor.addEventListener(ev, function (e) { e.preventDefault(); monitor.classList.add('dragging'); }); });
   ['dragleave', 'drop'].forEach(function (ev) { monitor.addEventListener(ev, function (e) { e.preventDefault(); monitor.classList.remove('dragging'); }); });
   monitor.addEventListener('drop', function (e) { loadFile(e.dataTransfer.files[0]); });
-  monitor.addEventListener('dblclick', function () { if (!S.split && S.view !== 'lens' && mediaKind !== 'demo') { setSource(null, 'demo', 'DÉMO'); } });
+  monitor.addEventListener('dblclick', function (e) {
+    if (e.target.closest('.hud')) return;
+    if (!S.split && S.view !== 'lens' && mediaKind !== 'demo') { setSource(null, 'demo', 'DÉMO'); }
+  });
 
   $('#btnGrab').onclick = function () {
     if (!CONNECTED) return toast('Disponible dans After Effects', true);
@@ -580,9 +627,17 @@
     });
   };
   var playBtn = $('#btnPlay');
-  function setPlay(on) { S.playing = on; playBtn.innerHTML = icon(on ? 'i-pause' : 'i-play'); if (media && media.play) on ? media.play() : media.pause(); }
+  function setPlay(on) {
+    S.playing = on; playBtn.innerHTML = icon(on ? 'i-pause' : 'i-play');
+    playBtn.setAttribute('aria-label', on ? 'Mettre l\'aperçu en pause' : 'Lire l\'aperçu');
+    if (media && media.play) on ? media.play() : media.pause();
+  }
   playBtn.onclick = function () { setPlay(!S.playing); };
-  $('#btnSplit').onclick = function () { S.split = !S.split; monitor.classList.toggle('splitting', S.split); $('#btnSplit').classList.toggle('on', S.split); $('#splitRange').value = S.splitX * 100; };
+  $('#btnSplit').onclick = function () {
+    S.split = !S.split; monitor.classList.toggle('splitting', S.split);
+    $('#btnSplit').classList.toggle('on', S.split); $('#btnSplit').setAttribute('aria-pressed', S.split ? 'true' : 'false');
+    $('#splitRange').value = S.splitX * 100;
+  };
   /* avant / après : curseur natif invisible sur toute l'image
      -> on attrape n'importe où et on glisse, géré par le navigateur */
   var splitRange = $('#splitRange');
@@ -670,6 +725,7 @@
     else { scroller.scrollTop = 0; vs.scrollTop = keep; }
     updatePeek();
     $('#btnPin').setAttribute('data-tip', on ? 'Aperçu fixe (activé)  ·  P' : 'Aperçu qui défile (activé)  ·  P');
+    $('#btnPin').setAttribute('aria-pressed', on ? 'true' : 'false');
     $('.stage').animate([{ transform: 'scale(.97)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.34,1.56,.64,1)' });
     setTimeout(blobTarget, 60);
   }
@@ -700,7 +756,13 @@
   var applyBtn = $('#btnApply');
   applyBtn.onclick = function () {
     if (!CONNECTED) { pulse(applyBtn); return toast('Mode démo : ouvre AppleCRT dans After Effects (Fenêtre › Extensions)', true); }
-    if (!S.comp) return toast('Ouvre une composition d\'abord', true);
+    if (!S.comp) {
+      refreshInfo(true).then(function () {
+        if (S.comp) applyBtn.click();
+        else toast('Ouvre une composition d\'abord', true);
+      });
+      return;
+    }
     applyBtn.classList.add('busy'); $('#applyLabel').textContent = 'Construction du rig…';
     setTimeout(function () {
       var files = writeMasks(S.p);
@@ -725,11 +787,21 @@
   statusEl.onclick = function () { refreshInfo(true); };
   $('#btnReset').onclick = function () {
     var id = S.view;
-    if (id === 'settings') { S.settings = copy(A.SETTINGS_DEFAULT); save('settings', S.settings); S.p.__glass = S.settings.glass; sliders.__glass.paint(); applySettings(); setStage(S.settings.stagePct); setPinned(true); return toast('Réglages réinitialisés'); }
+    if (id === 'settings') {
+      S.settings = copy(A.SETTINGS_DEFAULT); save('settings', S.settings);
+      S.theme = 'aurora'; save('theme', S.theme); document.documentElement.setAttribute('data-theme', S.theme);
+      S.p.__glass = S.settings.glass; sliders.__glass.paint();
+      applySettings(); setStage(S.settings.stagePct, true); setPinned(true);
+      if (settingsSync[0]) settingsSync[0]();
+      return toast('Réglages réinitialisés');
+    }
     A.PARAMS.forEach(function (d) { if (id === 'presets' || d.s === id) S.p[d.k] = d.d; });
     if (id === 'presets' || id === 'phosphor') S.p.maskType = A.DEFAULTS.maskType;
-    if (id === 'presets' || id === 'color') S.p.tint = A.DEFAULTS.tint;
-    syncUI(); changed('maskType'); toast('Section réinitialisée');
+    if (id === 'presets' || id === 'color') { S.p.tint = A.DEFAULTS.tint; }
+    if (id === 'presets' || id === 'lens') { S.p.link = A.DEFAULTS.link; }
+    S.preset = null;
+    syncUI(); markPreset(); persist(); pushAll();
+    toast('Section réinitialisée');
   };
 
   function pulse(el) { el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'cubic-bezier(.65,0,.35,1)' }); }

@@ -129,7 +129,7 @@ body.glass-low .glass, body.glass-low .glass-pill { -webkit-backdrop-filter: blu
 .hud { position: absolute; display: flex; gap: 6px; z-index: 4; transition: opacity var(--t-med) var(--ease-io), transform var(--t-med) var(--ease-out); }
 .hud-tl { top: 9px; left: 9px; }
 .hud-tr { top: 7px; right: 7px; opacity: 0; transform: translateY(-6px); }
-.monitor:hover .hud-tr { opacity: 1; transform: none; }
+.monitor:hover .hud-tr, .monitor:focus-within .hud-tr { opacity: 1; transform: none; }
 .chip { font: 600 9.5px/1 var(--font-mono); letter-spacing: .06em; padding: 5px 7px; border-radius: 7px; color: rgba(255,255,255,.88); background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2); }
 .chip.live { color: #ff6b6b; }
 .chip.live::before { content: "●"; margin-right: 4px; animation: blink 1.2s steps(2) infinite; }
@@ -210,7 +210,7 @@ body.unpinned .view.active { position: relative; }
 
 /* entrée en cascade des éléments */
 .view .stg { opacity: 0; transform: translateY(10px); }
-.view.active .stg { animation: rise .6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms + 60ms); }
+.view.active .stg { animation: rise .45s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 25ms + 30ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 /* groupes */
@@ -295,7 +295,7 @@ body.unpinned .view.active { position: relative; }
 .preset.add:hover svg { transform: rotate(90deg) scale(1.1); }
 .preset .del { position: absolute; top: 12px; left: 12px; z-index: 4; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.5); color: #fff; opacity: 0; transform: scale(.6); transition: opacity var(--t-fast), transform var(--t-med) var(--spring); }
 .preset .del svg { width: 12px; height: 12px; }
-.preset:hover .del { opacity: 1; transform: none; }
+.preset:hover .del, .preset:focus-within .del { opacity: 1; transform: none; }
 
 /* ---------- Réglages ---------- */
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 4px 0 12px; }
@@ -375,9 +375,9 @@ body.unpinned .view.active { position: relative; }
 @keyframes toastOut { to { opacity: 0; transform: translateY(-10px) scale(.94); filter: blur(4px); } }
 
 /* ---------- Réduction des animations ---------- */
-body.calm *, body.calm *::before, body.calm *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .12s !important; }
+body.calm *, body.calm *::before, body.calm *::after { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .12s !important; }
 body.calm .aurora i { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } .view .stg { opacity: 1; transform: none; animation: none; } }
 
 /* ---------- Petits panneaux ---------- */
 /* panneau bas : le pied se compacte */
@@ -445,4 +445,4 @@ body.calm .aurora i { animation: none !important; }
 :root { --dock-w: 54px; }
 .dock-btn span { font-size: 9px; }
 @media (max-width: 430px) { :root { --dock-w: 46px; } .dock-btn span { font-size: 8px; } .dock-btn svg { width: 18px; height: 18px; } }
-@media (max-width: 360px) { :root { --dock-w: 40px; } .dock-btn span { display: none; } .anim-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 380px) { :root { --dock-w: 40px; } .dock-btn span { display: none; } .anim-grid { grid-template-columns: repeat(2, 1fr); } }

@@ -89,16 +89,16 @@ Aperçu fixe : seules les vues défilent. Sinon : tout défile ensemble. -->
       </div>
       <div class="hud hud-tl"><span class="chip" id="srcChip">DÉMO</span><span class="chip" id="fpsChip">60 FPS</span></div>
       <div class="hud hud-tr">
-        <button class="ib" id="btnPin" data-tip="Aperçu fixe / qui défile  ·  P" data-magnet><svg><use href="#i-pin"/></svg></button>
-        <button class="ib" id="btnPlay" data-tip="Lecture / pause" data-magnet><svg><use href="#i-pause"/></svg></button>
- <button class="ib" id="btnSplit" data-tip="Avant / après" data-magnet><svg><use href="#i-split"/></svg></button>
-        <button class="ib" id="btnImage" data-tip="Importer une image" data-magnet><svg><use href="#i-image"/></svg></button>
- <button class="ib" id="btnGrab" data-tip="Capturer l'image AE" data-magnet><svg><use href="#i-camera"/></svg></button>
+        <button class="ib" id="btnPin" data-tip="Aperçu fixe / qui défile  ·  P" data-magnet aria-label="Aperçu fixe ou qui défile" aria-pressed="true"><svg aria-hidden="true"><use href="#i-pin"/></svg></button>
+        <button class="ib" id="btnPlay" data-tip="Lecture / pause" data-magnet aria-label="Mettre l'aperçu en pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+ <button class="ib" id="btnSplit" data-tip="Avant / après" data-magnet aria-label="Avant / après" aria-pressed="false"><svg aria-hidden="true"><use href="#i-split"/></svg></button>
+        <button class="ib" id="btnImage" data-tip="Importer une image" data-magnet aria-label="Importer une image ou une vidéo"><svg aria-hidden="true"><use href="#i-image"/></svg></button>
+ <button class="ib" id="btnGrab" data-tip="Capturer l'image AE" data-magnet aria-label="Capturer l'image de la composition"><svg aria-hidden="true"><use href="#i-camera"/></svg></button>
       </div>
       <div class="drop" id="drop"><svg><use href="#i-image"/></svg><span>Dépose une image ou une vidéo</span></div>
       <input type="file" id="file" accept="image/*,video/*" hidden>
     </div>
-    <button class="stage-resize" id="stageResize" data-tip="Taille de l'aperçu : Compact · Moyen · Grand"><b></b><b></b><b></b></button>
+    <button class="stage-resize" id="stageResize" data-tip="Taille de l'aperçu : Compact · Moyen · Grand" aria-label="Changer la taille de l'aperçu"><b></b><b></b><b></b></button>
   </section>
 
   <!-- Vues -->
@@ -108,7 +108,7 @@ Aperçu fixe : seules les vues défilent. Sinon : tout défile ensemble. -->
         <h1 id="vTitle">Presets</h1>
  <p id="vSub">Un clic, un écran.</p>
       </div>
-      <button class="ib ghost" id="btnReset" data-tip="Réinitialiser cette section" data-magnet><svg><use href="#i-reset"/></svg></button>
+      <button class="ib ghost" id="btnReset" data-tip="Réinitialiser cette section" data-magnet aria-label="Réinitialiser cette section"><svg aria-hidden="true"><use href="#i-reset"/></svg></button>
     </div>
     <div class="view-stack" id="viewStack"></div>
   </main>
@@ -123,12 +123,12 @@ Aperçu fixe : seules les vues défilent. Sinon : tout défile ensemble. -->
   <!-- Pied : barre d'action + dock, dans le flux (ne recouvre plus le contenu) -->
   <footer class="foot">
   <div class="actionbar">
-    <button class="btn-secondary glass-pill" id="btnToggle" data-glass data-magnet data-tip="Activer / désactiver le rig"><svg><use href="#i-eye"/></svg></button>
+    <button class="btn-secondary glass-pill" id="btnToggle" data-glass data-magnet data-tip="Activer / désactiver le rig" aria-label="Afficher ou masquer le rig"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
     <button class="btn-primary" id="btnApply" data-magnet>
       <span class="shine"></span>
-      <svg><use href="#i-bolt"/></svg><span id="applyLabel">Appliquer à la compo</span>
+      <svg aria-hidden="true"><use href="#i-bolt"/></svg><span id="applyLabel">Appliquer à la compo</span>
     </button>
-    <button class="btn-secondary glass-pill" id="btnRemove" data-glass data-magnet data-tip="Retirer le rig"><svg><use href="#i-trash"/></svg></button>
+    <button class="btn-secondary glass-pill" id="btnRemove" data-glass data-magnet data-tip="Retirer le rig" aria-label="Retirer le rig"><svg aria-hidden="true"><use href="#i-trash"/></svg></button>
   </div>
 
   <!-- Menu flottant -->
@@ -138,8 +138,8 @@ Aperçu fixe : seules les vues défilent. Sinon : tout défile ensemble. -->
   </footer>
 </div>
 
-<div class="tooltip" id="tooltip"></div>
-<div class="toasts" id="toasts"></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="js/schema.js"></script>
 <script src="js/masks.js"></script>

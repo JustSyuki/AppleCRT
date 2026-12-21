@@ -20,6 +20,7 @@
 
 var ACRT = (function () {
   var TAG = 'AppleCRT';
+  var grabHidden = [];
   var N = {
     controls: 'AppleCRT Controls', signal: 'AppleCRT Signal', phosphor: 'AppleCRT Phosphor',
     scan: 'AppleCRT Scan', roll: 'AppleCRT Roll', screen: 'AppleCRT Screen', bezel: 'AppleCRT Bezel',
@@ -185,7 +186,15 @@ var ACRT = (function () {
     var c = comp();
     if (!c) return ok({ ok: true, comp: null });
     var sel = c.selectedLayers, selName = sel.length ? sel[0].name : '';
-    return ok({ ok: true, comp: { name: c.name, w: c.width, h: c.height, fps: c.frameRate }, sel: sel.length, selName: selName, rig: !!layer(c, N.controls), maskDir: maskFolder().fsName });
+    var rig = layer(c, N.controls), enabled = !!rig;
+    if (rig) {
+      enabled = false;
+      for (var i = 1; i <= c.numLayers; i++) {
+        var l = c.layer(i);
+        if (String(l.comment).indexOf(TAG) === 0 && l.name !== N.controls && l.enabled) { enabled = true; break; }
+      }
+    }
+    return ok({ ok: true, comp: { name: c.name, w: c.width, h: c.height, fps: c.frameRate }, sel: sel.length, selName: selName, rig: !!rig, enabled: enabled, maskDir: maskFolder().fsName });
   }
 
   function build(p, files, target) {
@@ -365,6 +374,7 @@ var ACRT = (function () {
 
   function toggle() {
     var c = comp(); if (!c) return err('Aucune composition active.');
+    if (!layer(c, N.controls)) return err('Applique d\'abord le rig AppleCRT.');
     var on = null;
     app.beginUndoGroup('AppleCRT : activer/désactiver');
     for (var i = 1; i <= c.numLayers; i++) {
@@ -372,6 +382,7 @@ var ACRT = (function () {
       if (String(l.comment).indexOf(TAG) === 0 && l.name !== N.controls) { if (on === null) on = !l.enabled; l.enabled = on; }
     }
     app.endUndoGroup();
+    if (on === null) return err('Aucun calque de rig trouvé.');
     return ok({ ok: true, enabled: on });
   }
 
@@ -380,22 +391,21 @@ var ACRT = (function () {
     var c = comp(); if (!c) return err('Aucune composition active.');
     var f = new File(maskFolder().parent.fsName + '/preview.png');
     if (f.exists) f.remove();
-    var hidden = [];
+    grabHidden = [];
     for (var i = 1; i <= c.numLayers; i++) {
       var l = c.layer(i);
-      if (String(l.comment).indexOf(TAG) === 0 && l.enabled && l.name !== N.controls) { l.enabled = false; hidden.push(l); }
+      if (String(l.comment).indexOf(TAG) === 0 && l.enabled && l.name !== N.controls) { l.enabled = false; grabHidden.push(l); }
     }
     try { c.saveFrameToPng(c.time, f); }
-    catch (ex) { for (var j = 0; j < hidden.length; j++) hidden[j].enabled = true; return err('Capture indisponible dans cette version d\'After Effects.'); }
+    catch (ex) { for (var j = 0; j < grabHidden.length; j++) grabHidden[j].enabled = true; grabHidden = []; return err('Capture indisponible dans cette version d\'After Effects.'); }
     /* saveFrameToPng est asynchrone : on réactive le rig côté panneau via restore() */
-    return ok({ ok: true, path: f.fsName, hidden: hidden.length });
+    return ok({ ok: true, path: f.fsName, hidden: grabHidden.length });
   }
   function restore() {
     var c = comp(); if (!c) return ok({ ok: true });
-    for (var i = 1; i <= c.numLayers; i++) {
-      var l = c.layer(i);
-      if (String(l.comment).indexOf(TAG) === 0 && l.name !== N.controls) l.enabled = true;
-    }
+    /* ne réactive que les calques masqués par grab(), pas ceux que l'utilisateur avait déjà désactivés */
+    for (var i = 0; i < grabHidden.length; i++) { try { grabHidden[i].enabled = true; } catch (x) {} }
+    grabHidden = [];
     return ok({ ok: true });
   }
 
