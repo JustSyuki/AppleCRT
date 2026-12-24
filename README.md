@@ -63,3 +63,25 @@ AppleCRT/
 - After Effects 2022 (22.0) ou plus récent.
 - Les textures de masque et de scan sont écrites dans `…/Adobe/CEP/extensions/AppleCRT/masks` (dossier de données utilisateur d'AppleCRT) puis importées dans le projet.
 - La qualité d'aperçu « Rapide » divise la résolution du canvas par deux pour les machines modestes.
+
+## À propos
+
+**AppleCRT 1.1.0** — extension CEP (bundle `com.applecrt.studio`) qui ajoute un effet tube cathodique à une composition After Effects : écran, phosphore, signal, couleur, objectif, animation et presets. Tout le rendu repose sur des effets et expressions natifs d'After Effects, donc les projets s'ouvrent partout, même sans AppleCRT installé. Hors After Effects, le panneau s'ouvre en mode aperçu/démo (WebGL) pour tester les réglages.
+
+- Dépôt : <https://github.com/JustSyuki/AppleCRT>
+- Testé hors After Effects (aperçu navigateur et auto-contrôles) ; à valider dans AE sur une composition réelle.
+
+## Crédits
+
+- **Conception, design et développement** : Alexandre Raposo Fernandes (JustSyuki), 2026.
+- **Aucune ressource tierce** n'est embarquée : pas de plug-in, de police, de bibliothèque ou d'image externe. L'aperçu utilise le WebGL natif du navigateur CEP.
+- Les presets et réglages s'inspirent des standards des effets CRT (moniteurs cathodiques, VHS, phosphore) sans reprendre de code ni d'assets d'un produit existant.
+
+## Mentions
+
+- Adobe, After Effects, ExtendScript et CEP sont des marques d'Adobe Inc. AppleCRT est un projet indépendant, non affilié à Adobe ni à aucun éditeur de plug-ins.
+- Les noms de presets et de sections sont descriptifs et ne désignent aucun produit tiers.
+
+## Licence
+
+Licence **MIT** — © 2026 Alexandre Raposo Fernandes (JustSyuki). Voir [LICENSE](LICENSE).
